@@ -1,0 +1,30 @@
+name: Auto Post Substack Notes
+
+on:
+  schedule:
+    - cron: "*/30 * * * *" # Chạy mỗi 30 phút
+  workflow_dispatch: # Cho phép bấm chạy tay để test
+
+jobs:
+  post-notes:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install gspread google-auth playwright
+          playwright install chromium
+
+      - name: Run Substack Notes bot
+        env:
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+          GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+          SUBSTACK_COOKIES_JSON: ${{ secrets.SUBSTACK_COOKIES_JSON }}
+        run: python post_notes.py
