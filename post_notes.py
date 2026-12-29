@@ -51,30 +51,31 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context()
-           normalized_cookies = []
-    same_site_map = {
-        "strict": "Strict",
-        "lax": "Lax",
-        "none": "None",
-        "no_restriction": "None",
-    }
-    for c in SUBSTACK_COOKIES:
-        cookie = {
-            "name": c["name"],
-            "value": c["value"],
-            "domain": c["domain"],
-            "path": c.get("path", "/"),
-            "secure": c.get("secure", False),
-            "httpOnly": c.get("httpOnly", False),
-        }
-        ss = str(c.get("sameSite") or "").lower()
-        if ss in same_site_map:
-            cookie["sameSite"] = same_site_map[ss]
-        if c.get("expirationDate"):
-            cookie["expires"] = c["expirationDate"]
-        normalized_cookies.append(cookie)
 
-    context.add_cookies(normalized_cookies)
+        normalized_cookies = []
+        same_site_map = {
+            "strict": "Strict",
+            "lax": "Lax",
+            "none": "None",
+            "no_restriction": "None",
+        }
+        for c in SUBSTACK_COOKIES:
+            cookie = {
+                "name": c["name"],
+                "value": c["value"],
+                "domain": c["domain"],
+                "path": c.get("path", "/"),
+                "secure": c.get("secure", False),
+                "httpOnly": c.get("httpOnly", False),
+            }
+            ss = str(c.get("sameSite") or "").lower()
+            if ss in same_site_map:
+                cookie["sameSite"] = same_site_map[ss]
+            if c.get("expirationDate"):
+                cookie["expires"] = c["expirationDate"]
+            normalized_cookies.append(cookie)
+
+        context.add_cookies(normalized_cookies)
 
         page = context.new_page()
 
