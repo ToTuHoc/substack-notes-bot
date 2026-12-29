@@ -13,7 +13,6 @@ def get_queue_sheet():
     creds = Credentials.from_service_account_info(CREDS_JSON, scopes=scopes)
     client = gspread.authorize(creds)
     sh = client.open_by_key(SHEET_ID)
-    print("SHEET TITLE:", sh.title, "TABS:", [w.title for w in sh.worksheets()])
     return sh.worksheet("Substack_Queue")
 
 def post_substack_note(page, text):
@@ -52,7 +51,31 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context()
-        context.add_cookies(SUBSTACK_COOKIES)
+           normalized_cookies = []
+    same_site_map = {
+        "strict": "Strict",
+        "lax": "Lax",
+        "none": "None",
+        "no_restriction": "None",
+    }
+    for c in SUBSTACK_COOKIES:
+        cookie = {
+            "name": c["name"],
+            "value": c["value"],
+            "domain": c["domain"],
+            "path": c.get("path", "/"),
+            "secure": c.get("secure", False),
+            "httpOnly": c.get("httpOnly", False),
+        }
+        ss = str(c.get("sameSite") or "").lower()
+        if ss in same_site_map:
+            cookie["sameSite"] = same_site_map[ss]
+        if c.get("expirationDate"):
+            cookie["expires"] = c["expirationDate"]
+        normalized_cookies.append(cookie)
+
+    context.add_cookies(normalized_cookies)
+
         page = context.new_page()
 
         for row_idx, content in pending:
