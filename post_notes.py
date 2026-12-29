@@ -12,7 +12,9 @@ def get_queue_sheet():
     scopes = ["https://www.googleapis.com/auth/spreadsheets"]
     creds = Credentials.from_service_account_info(CREDS_JSON, scopes=scopes)
     client = gspread.authorize(creds)
-    return client.open_by_key(SHEET_ID).worksheet("Substack_Queue")
+    sh = client.open_by_key(SHEET_ID)
+    print("SHEET TITLE:", sh.title, "TABS:", [w.title for w in sh.worksheets()])
+    return sh.worksheet("Substack_Queue")
 
 def post_substack_note(page, text):
     page.goto("https://substack.com/notes", wait_until="networkidle", timeout=60000)
