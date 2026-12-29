@@ -16,10 +16,12 @@ def get_queue_sheet():
     return sh.worksheet("Substack_Queue")
 
 def post_substack_note(page, text):
-    page.goto("https://substack.com/notes", wait_until="networkidle", timeout=60000)
+    page.goto("https://substack.com/notes", wait_until="domcontentloaded", timeout=60000)
+    page.wait_for_timeout(3000)
+
     # Mở ô soạn Note mới (tùy giao diện Substack hiện tại)
     composer_trigger = page.locator("text=What's on your mind?").first
-    composer_trigger.wait_for(state="visible", timeout=20000)
+    composer_trigger.wait_for(state="visible", timeout=25000)
     composer_trigger.click()
 
     editor = page.locator("div[contenteditable='true']").first
@@ -29,6 +31,7 @@ def post_substack_note(page, text):
     post_btn = page.get_by_role("button", name="Post", exact=True).last
     post_btn.click()
     page.wait_for_timeout(4000)
+
 
 def main():
     sheet = get_queue_sheet()
