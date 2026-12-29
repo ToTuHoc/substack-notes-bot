@@ -19,18 +19,36 @@ def post_substack_note(page, text):
     page.goto("https://substack.com/notes", wait_until="domcontentloaded", timeout=60000)
     page.wait_for_timeout(3000)
 
-    # Mở ô soạn Note mới (tùy giao diện Substack hiện tại)
+    # 1. Mở ô soạn Note mới
     composer_trigger = page.locator("text=What's on your mind?").first
     composer_trigger.wait_for(state="visible", timeout=25000)
     composer_trigger.click()
 
+    # 2. Nhập nội dung bằng keyboard để React/ProseMirror nhận sự kiện
     editor = page.locator("div[contenteditable='true']").first
     editor.wait_for(state="visible", timeout=15000)
-    editor.fill(text)
+    editor.click()
+    page.keyboard.insert_text(text)
+    page.wait_for_timeout(1000)
 
-    post_btn = page.get_by_role("button", name="Post", exact=True).last
+    # 3. Tìm nút Post trong hộp thoại (hoặc nút Post đang visible & enabled)
+    dialog = page.locator("[role='dialog']")
+    if dialog.count() > 0:
+        post_btn = dialog.get_by_role("button", name="Post", exact=True).first
+    else:
+        post_btn = page.get_by_role("button", name="Post", exact=True).first
+
+    post_btn.wait_for(state="visible", timeout=10000)
+    if post_btn.is_disabled():
+        raise RuntimeError("Nút Post đang bị disabled (có thể editor chưa nhận text)")
+
+    # 4. Bấm Post và chờ hộp thoại/editor đóng lại để xác nhận đã gửi
     post_btn.click()
-    page.wait_for_timeout(4000)
+    page.wait_for_timeout(5000)
+
+    # Nếu nút Post vẫn còn mở trong dialog -> khả năng cao đăng thất bại
+    if dialog.count() > 0 and dialog.first.is_visible():
+        raise RuntimeError("Hộp thoại soạn Note vẫn chưa đóng sau khi bấm Post")
 
 
 def main():
